@@ -1,0 +1,24 @@
+# Copy to backend.hcl (no secrets in it, commit it) and run
+#   infra/scripts/tf.sh init -backend-config=backend.hcl
+# Credentials come from AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, which tf.sh
+# fills from R2_STATE_ACCESS_KEY_ID / R2_STATE_SECRET_ACCESS_KEY in .env.local.
+
+bucket = "acme-tfstate"
+key    = "live/terraform.tfstate"
+region = "auto"
+
+endpoints = {
+  # https://<cloudflare_account_id>.r2.cloudflarestorage.com
+  s3 = "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com"
+}
+
+# R2 speaks S3 but not AWS's account and region APIs.
+skip_credentials_validation = true
+skip_region_validation      = true
+skip_requesting_account_id  = true
+skip_metadata_api_check     = true
+skip_s3_checksum            = true
+use_path_style              = true
+
+# Lock with a conditional write (R2 supports If-None-Match on PutObject).
+use_lockfile = true

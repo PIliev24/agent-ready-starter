@@ -1,0 +1,8 @@
+**/.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+crash.log
+# Modules are libraries: only the live root pins providers in a lock file.
+terraform/modules/**/.terraform.lock.hcl

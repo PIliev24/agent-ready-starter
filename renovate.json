@@ -1,0 +1,39 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommitTypeAll(chore)",
+    "helpers:pinGitHubActionDigestsToSemver"
+  ],
+  "schedule": ["before 6am on monday"],
+  "timezone": "UTC",
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "3 days",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"]
+  },
+  "packageRules": [
+    {
+      "description": "Patch and minor dev tooling in one weekly PR.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "dev tooling"
+    },
+    {
+      "description": "Next.js and its config move together.",
+      "matchPackageNames": ["next", "eslint-config-next", "@next/env"],
+      "groupName": "next"
+    },
+    {
+      "description": "Drizzle ORM and its kit move together.",
+      "matchPackageNames": ["drizzle-orm", "drizzle-kit"],
+      "groupName": "drizzle"
+    },
+    {
+      "description": "Terraform providers are pinned on purpose; the infra skill upgrades them.",
+      "matchManagers": ["terraform"],
+      "enabled": false
+    }
+  ]
+}

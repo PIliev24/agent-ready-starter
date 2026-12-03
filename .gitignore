@@ -1,0 +1,52 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/test-results/
+/test-results-remote/
+/playwright-report/
+/playwright/.auth/
+/e2e/.outbox/
+
+# next.js
+/.next/
+/out/
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+.pnpm-debug.log*
+
+# env files. Only the example is committed.
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# agent worktrees
+.claude/worktrees/
+.claude/settings.local.json
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Setup progress (local, never committed)
+setup-state.json
+
+# Change maps for building this template itself (private notes, kept local)
+docs/changes/startup-template/
+docs/changes/index.html

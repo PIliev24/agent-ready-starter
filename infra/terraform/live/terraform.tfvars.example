@@ -1,0 +1,38 @@
+# Copy to terraform.tfvars and commit it: nothing here is secret.
+# Credentials go in .env.local (see infra/scripts/tf.sh), never in this file.
+
+app_name     = "acme"
+github_owner = "acme-inc"
+# github_repository = "acme"         # defaults to app_name
+# github_protections = false        # GitHub Free + private repo: no branch protection or environments
+# infra_reviewers   = ["your-github-username"]
+
+# domain = "acme.com"                # null: app stays on acme.vercel.app, no DNS
+# app_url = "https://www.acme.com"   # override; defaults from domain
+
+# vercel_team = "acme-team"
+
+# neon_org_id = "org-example-12345678"
+neon_region = "aws-eu-central-1"
+
+cloudflare_account_id = "0123456789abcdef0123456789abcdef"
+state_bucket          = "acme-tfstate"
+r2_location           = "weur"
+
+sentry_organization = "acme-inc"
+# sentry_team       = "acme-inc"
+
+posthog_region = "eu"
+# posthog_organization_id = "0190aaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+
+stripe_plans = {
+  pro_monthly = { name = "Pro", unit_amount = 900, currency = "eur", interval = "month" }
+}
+stripe_price_lookup_key = "pro_monthly"
+
+openrouter_limit_usd = 10
+
+# Records that infra/scripts/resend.sh prints go here.
+# extra_dns_records = {
+#   resend_dkim = { name = "resend._domainkey.acme.com", type = "TXT", content = "p=MIGf..." }
+# }

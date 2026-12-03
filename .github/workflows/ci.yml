@@ -1,0 +1,209 @@
+name: CI
+
+# Required checks on main: check, e2e, deploy.
+# PRs only. A merge to main reruns nothing: the PR head already passed.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  NEON_BRANCH: pr-${{ github.event.pull_request.number }}
+  NEONCTL: pnpm dlx neonctl@9.12.4
+  VERCEL: pnpm dlx vercel@65.2.0
+
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: bash scripts/audit-standards.sh
+
+  # The only local build. A docs-only PR passes with the heavy steps skipped.
+  e2e:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app
+    steps:
+      - uses: actions/checkout@v7
+      - id: changes
+        name: Detect docs-only change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PR" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > /tmp/changed.txt
+          code=$(grep -Ev '^(docs/|knowledge/|\.claude/|\.agents/)|\.md$' /tmp/changed.txt | head -1 || true)
+          if [ -n "$code" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Docs-only change. Skipping build and e2e." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.changes.outputs.code == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.changes.outputs.code == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm db:migrate
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm build
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm e2e
+        env:
+          E2E_SKIP_BUILD: "1"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results/
+
+  # A Vercel Preview per PR, on its own Neon branch, then a read-only smoke test.
+  # Vercel's Git integration stays off (vercel.json): CI is the only deployer.
+  deploy:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - id: configured
+        name: Skip until setup has linked Vercel and Neon
+        run: |
+          if [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "No VERCEL_PROJECT_ID variable yet: previews are off until setup runs." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test -n "$VERCEL_TOKEN" || { echo "::error::Set the VERCEL_TOKEN secret."; exit 1; }
+          test -n "$NEON_PROJECT_ID" || { echo "::error::Set the NEON_PROJECT_ID variable."; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::Set the NEON_API_KEY secret."; exit 1; }
+          echo "on=true" >> "$GITHUB_OUTPUT"
+      - if: steps.configured.outputs.on == 'true'
+        uses: actions/checkout@v7
+      - if: steps.configured.outputs.on == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.configured.outputs.on == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.configured.outputs.on == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.configured.outputs.on == 'true'
+        id: neon
+        name: Create or reuse this PR's Neon branch
+        run: |
+          set -euo pipefail
+          if ! $NEONCTL branches get "$NEON_BRANCH" --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1; then
+            $NEONCTL branches create --name "$NEON_BRANCH" --parent main --project-id "$NEON_PROJECT_ID" >/dev/null
+          fi
+          url=$($NEONCTL connection-string "$NEON_BRANCH" --project-id "$NEON_PROJECT_ID" --pooled)
+          echo "::add-mask::$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "host=$(node -e 'console.log(new URL(process.argv[1]).hostname)' "$url")" >> "$GITHUB_OUTPUT"
+      - if: steps.configured.outputs.on == 'true'
+        name: Migrate the PR branch
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+          # The guard refuses hosted databases unless this names them.
+          DEV_DATABASE_HOST: ${{ steps.neon.outputs.host }}
+        run: pnpm db:migrate
+      - if: steps.configured.outputs.on == 'true'
+        id: deploy
+        name: Deploy a Vercel Preview
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+        run: |
+          set -euo pipefail
+          $VERCEL pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          url=$($VERCEL deploy --token="$VERCEL_TOKEN" \
+            --env DATABASE_URL="$DATABASE_URL" \
+            --meta pr="${{ github.event.pull_request.number }}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.configured.outputs.on == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.configured.outputs.on == 'true'
+        name: Smoke-test the Preview
+        env:
+          SMOKE_URL: ${{ steps.deploy.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: pnpm smoke:remote
+      - if: steps.configured.outputs.on == 'true' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none \
+            --body "Preview: ${{ steps.deploy.outputs.url }} (commit ${{ github.event.pull_request.head.sha }}, Neon branch \`$NEON_BRANCH\`)"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: preview-smoke-traces
+          path: test-results-remote/
+
+  # The PR's database goes when the PR closes, merged or not.
+  cleanup:
+    if: github.event.action == 'closed' && vars.NEON_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    env:
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@10
+      - name: Delete this PR's Neon branch
+        run: |
+          if $NEONCTL branches get "$NEON_BRANCH" --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1; then
+            $NEONCTL branches delete "$NEON_BRANCH" --project-id "$NEON_PROJECT_ID"
+          else
+            echo "No branch $NEON_BRANCH to delete."
+          fi

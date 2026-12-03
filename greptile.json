@@ -1,0 +1,21 @@
+{
+  "strictness": 2,
+  "commentTypes": ["logic", "syntax"],
+  "triggerOnUpdates": true,
+  "ignorePatterns": "pnpm-lock.yaml\ndrizzle/meta/**\ndocs/changes/**",
+  "instructions": "Advisory review: never block a merge. AGENTS.md is the rulebook. Flag broken dependency rules (service.ts purity, vendor SDKs outside src/adapters, cross-feature imports), copy written in JSX instead of messages/, queries not scoped by user id, migrations that are not expand-only, and secrets or personal data in logs.",
+  "rules": [
+    {
+      "rule": "src/features/*/service.ts takes its dependencies as arguments and never imports src/deps.ts, src/adapters, next, react or a vendor SDK.",
+      "scope": ["src/features/**/service.ts"]
+    },
+    {
+      "rule": "Every query on user data filters by the signed-in user's id in its WHERE clause.",
+      "scope": ["src/features/**"]
+    },
+    {
+      "rule": "A migration adds columns nullable or with a DEFAULT and never sets NOT NULL on an existing column.",
+      "scope": ["drizzle/**"]
+    }
+  ]
+}

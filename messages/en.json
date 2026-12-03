@@ -1,0 +1,108 @@
+{
+  "Brand": {
+    "name": "Starter",
+    "tagline": "A one-line promise your product keeps."
+  },
+  "Nav": {
+    "notes": "Notes",
+    "account": "Account",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "Home": {
+    "headline": "Say what your product does in one line.",
+    "subhead": "One more sentence for who it is for and why now. Replace this copy in messages/en.json.",
+    "waitlistTitle": "Get early access"
+  },
+  "Waitlist": {
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "submit": "Join the waitlist",
+    "joined": "You're on the list. Check your inbox for a confirmation.",
+    "alreadyJoined": "You're already on the list. We'll be in touch."
+  },
+  "SignIn": {
+    "title": "Sign in",
+    "emailLabel": "Email",
+    "sendLink": "Email me a sign-in link",
+    "checkEmail": "Check your email for a sign-in link. It works once and expires in 5 minutes.",
+    "continueWith": {
+      "github": "Continue with GitHub"
+    }
+  },
+  "Notes": {
+    "title": "Notes",
+    "titleLabel": "Title",
+    "bodyLabel": "Note",
+    "add": "Add note",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "empty": "No notes yet."
+  },
+  "Account": {
+    "title": "Account"
+  },
+  "Billing": {
+    "title": "Plan",
+    "disabled": "Billing is not set up yet. Add the Stripe keys to turn it on.",
+    "plan": {
+      "free": "You are on the free plan.",
+      "pro": "You are on the Pro plan."
+    },
+    "renews": "Renews on {date}.",
+    "upgrade": "Upgrade to Pro",
+    "manage": "Manage billing"
+  },
+  "Push": {
+    "title": "Notifications",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off notifications",
+    "sendTest": "Send a test",
+    "unsupported": "This browser does not support notifications.",
+    "denied": "Notifications are blocked in this browser's settings.",
+    "test": {
+      "title": "It works",
+      "body": "Notifications are on for this browser."
+    }
+  },
+  "Email": {
+    "magicLink": {
+      "subject": "Your sign-in link",
+      "heading": "Sign in",
+      "body": "Use the button below to sign in. The link works once and expires in 5 minutes. If you did not ask for it, ignore this email.",
+      "action": "Sign in"
+    },
+    "waitlist": {
+      "subject": "You're on the waitlist",
+      "heading": "Thanks for signing up",
+      "body": "We'll email you when your spot opens. Nothing else until then."
+    }
+  },
+  "Errors": {
+    "validation": "Check the highlighted fields.",
+    "invalidEmail": "Enter a valid email address.",
+    "required": "This field is required.",
+    "tooLong": "This is too long.",
+    "unexpected": "Something went wrong. Try again.",
+    "unavailable": "This service is not available right now.",
+    "unauthorized": "You are not allowed to do that.",
+    "signInRequired": "Sign in to continue.",
+    "notFound": "That item no longer exists.",
+    "providerDisabled": "That sign-in option is not set up.",
+    "billingDisabled": "Billing is not set up yet.",
+    "alreadySubscribed": "You already have an active plan.",
+    "rateLimited": "Too many tries. Wait a minute and try again."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "body": "The page you asked for does not exist.",
+    "home": "Go home"
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "body": "The error was reported. Try again.",
+    "retry": "Try again"
+  }
+}

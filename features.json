@@ -1,0 +1,71 @@
+{
+  "features": {
+    "waitlist": {
+      "purpose": "Example feature. Public form on the home page. Stores each email once in waitlist_entries and sends a confirmation through the Email port. A repeat signup succeeds and sends nothing. Over the email rate limit the signup is stored and answered as usual, unconfirmed.",
+      "routes": ["/"],
+      "paths": ["src/features/waitlist"]
+    },
+    "auth": {
+      "purpose": "Sign-in with Better Auth: magic link emailed through the Email port, plus GitHub OAuth when its keys are set. Links are requested only through signInWithEmailAction (Better Auth's own route is disabled), which sends nothing over the email rate limit and answers the same. /api/auth/* serves Better Auth. requireSession() guards pages; authedAction guards writes.",
+      "routes": ["/sign-in", "/api/auth/[...all]"],
+      "paths": [
+        "src/features/auth",
+        "src/adapters/better-auth.ts",
+        "src/ports/auth.ts",
+        "src/db/schema/auth.ts"
+      ]
+    },
+    "notes": {
+      "purpose": "Example CRUD feature behind sign-in. Every query is scoped by user id, so another user's note reads as missing.",
+      "routes": ["/notes"],
+      "paths": ["src/features/notes"]
+    },
+    "billing": {
+      "purpose": "Stripe subscriptions in test mode: Checkout to upgrade, the Customer Portal to manage, and a signed webhook that keeps the subscriptions table in sync, idempotent and order-safe. Disabled until the three Stripe keys are set.",
+      "routes": ["/account", "/api/webhooks/stripe"],
+      "paths": [
+        "src/features/billing",
+        "src/adapters/stripe-billing.ts",
+        "src/adapters/disabled-billing.ts",
+        "src/ports/billing.ts"
+      ]
+    },
+    "maintenance": {
+      "purpose": "Daily cron that deletes expired sessions, sign-in tokens and ended rate-limit windows. Pings Healthchecks.io through the CronMonitor port.",
+      "routes": ["/api/cron/cleanup"],
+      "paths": [
+        "src/features/maintenance",
+        "src/lib/cron-jobs.ts",
+        "src/lib/cron-auth.ts",
+        "src/adapters/healthchecks.ts"
+      ]
+    },
+    "email-rate-limit": {
+      "purpose": "Caps the emails a visitor can trigger: 5 per address and 20 per client IP per hour, counted in rate_limit_hits under hashed keys. Services call deps.allowEmail before each send.",
+      "routes": [],
+      "paths": [
+        "src/lib/rate-limit.ts",
+        "src/adapters/client-ip.ts",
+        "src/db/schema/rate-limit.ts"
+      ]
+    },
+    "health": {
+      "purpose": "Public health probe: database reachable, environment, commit, and which adapter backs each port. CI and the deploy smoke test call it.",
+      "routes": ["/api/health"],
+      "paths": ["src/features/health"]
+    },
+    "push": {
+      "purpose": "Optional web push module. Toggle and test send on /account. Log adapter until VAPID keys are set. Delete it with the steps in its README.md.",
+      "routes": [],
+      "paths": [
+        "src/features/push",
+        "src/ports/push.ts",
+        "src/adapters/web-push.ts",
+        "src/adapters/log-push.ts",
+        "src/db/schema/push.ts",
+        "public/sw.js"
+      ],
+      "optional": true
+    }
+  }
+}

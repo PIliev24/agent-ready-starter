@@ -1,0 +1,25 @@
+# Mirrors .claude/settings.json, so the same gates hold for people and for
+# agents that run without Claude Code hooks.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: prettier
+      glob: "*.{ts,tsx,mts,mjs,js,json,css,md,yml,yaml}"
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+    - name: eslint
+      glob: "*.{ts,tsx,mts,mjs,js}"
+      run: pnpm exec eslint --max-warnings=0 --no-warn-ignored {staged_files}
+    - name: typecheck
+      run: pnpm typecheck
+    - name: related-tests
+      glob: "*.{ts,tsx}"
+      run: pnpm test related {staged_files}
+
+pre-push:
+  jobs:
+    # Branch protection on GitHub is the real gate. This catches it locally first.
+    - name: no-push-to-main
+      use_stdin: true
+      run: bash scripts/no-push-to-main.sh
+    - name: check
+      run: pnpm check

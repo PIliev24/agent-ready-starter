@@ -1,0 +1,86 @@
+name: Deploy
+
+# Production only, and only by hand: Actions > Deploy > Run workflow on main,
+# after the human's go. It migrates the production database (expand-only
+# migrations, see tests/migration-compat.test.ts), deploys, then smoke-tests.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "deploy production".'
+        required: true
+        type: string
+
+concurrency:
+  group: deploy-production
+  # Never cancel a production deploy halfway.
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+  NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+  PRODUCTION_URL: ${{ vars.APP_URL }}
+  NEONCTL: pnpm dlx neonctl@9.12.4
+  VERCEL: pnpm dlx vercel@65.2.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Refuse unless confirmed on main
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main || { echo "::error::Production deploys only from main, not $GITHUB_REF."; exit 1; }
+          test "$CONFIRM" = "deploy production" || { echo "::error::Type exactly: deploy production"; exit 1; }
+          for name in VERCEL_TOKEN VERCEL_PROJECT_ID NEON_PROJECT_ID NEON_API_KEY PRODUCTION_URL; do
+            test -n "${!name}" || { echo "::error::$name is not set. Run setup first."; exit 1; }
+          done
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: neon
+        name: Read the production database URL
+        run: |
+          set -euo pipefail
+          url=$($NEONCTL connection-string main --project-id "$NEON_PROJECT_ID")
+          echo "::add-mask::$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Migrate production
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+          # The human's dispatch of this workflow is the go. Agents never set this.
+          ALLOW_PRODUCTION_DB: "1"
+        run: pnpm db:migrate
+      - id: deploy
+        name: Deploy to Vercel production
+        run: |
+          set -euo pipefail
+          $VERCEL pull --yes --environment=production --token="$VERCEL_TOKEN"
+          url=$($VERCEL deploy --prod --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed $GITHUB_SHA to $url" >> "$GITHUB_STEP_SUMMARY"
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Smoke-test production (read-only)
+        env:
+          SMOKE_URL: ${{ env.PRODUCTION_URL }}
+        run: |
+          pnpm smoke:remote
+          echo "Smoke passed on $PRODUCTION_URL" >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-smoke-traces
+          path: test-results-remote/

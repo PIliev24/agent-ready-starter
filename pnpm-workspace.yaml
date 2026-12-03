@@ -1,0 +1,13 @@
+ignoredBuiltDependencies:
+  - "@parcel/watcher"
+  - "@swc/core"
+  - core-js
+  - sharp
+  - unrs-resolver
+  - esbuild
+  - lefthook
+
+# The registry lists @posthog/core 1.70.0 but serves no tarball for it (404 on 2026-12-03).
+# Drop this once a newer release installs.
+overrides:
+  "@posthog/core": 1.69.9

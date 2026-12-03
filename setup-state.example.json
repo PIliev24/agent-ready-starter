@@ -1,0 +1,88 @@
+{
+  "$schema": "./setup-state.schema.json",
+  "version": 1,
+  "template": "example-org/agent-ready-starter",
+  "project": {
+    "name": "Tally",
+    "slug": "tally",
+    "repo": "tally-hq/tally"
+  },
+  "answers": {
+    "product": "Tally splits shared house bills. One person adds a bill, everyone sees what they owe and pays with one tap.",
+    "audience": "Flatmates aged 20 to 35 who share rent and utilities. Today they use a spreadsheet and a group chat, and someone always chases payments.",
+    "brand": {
+      "voice": "Friendly and plain. Short sentences. Never guilt-trips about money.",
+      "locale": "en",
+      "colors": {
+        "primary": "#1f6feb",
+        "accent": "#f59e0b",
+        "background": "#ffffff",
+        "foreground": "#111827"
+      },
+      "fonts": {
+        "display": "Space Grotesk",
+        "body": "Inter"
+      },
+      "radius": "0.75rem"
+    },
+    "glossary": [
+      {
+        "term": "House",
+        "meaning": "A group of people who share bills."
+      },
+      {
+        "term": "Bill",
+        "meaning": "One shared cost, split between members of a house."
+      }
+    ],
+    "firstIssues": [
+      "Create a house and invite members",
+      "Add a bill and split it evenly",
+      "Show who owes what"
+    ]
+  },
+  "infraPath": "cli",
+  "skippedKeys": ["VAPID_PRIVATE_KEY", "NEXT_PUBLIC_VAPID_PUBLIC_KEY"],
+  "steps": {
+    "prereqs": {
+      "status": "done",
+      "updatedAt": "2026-12-03T09:02:11.000Z"
+    },
+    "interview": {
+      "status": "done",
+      "updatedAt": "2026-12-03T09:20:40.000Z"
+    },
+    "repo": {
+      "status": "done",
+      "updatedAt": "2026-12-03T09:22:05.000Z",
+      "outputs": {
+        "visibility": "PRIVATE"
+      }
+    },
+    "knowledge": {
+      "status": "done",
+      "updatedAt": "2026-12-03T09:31:17.000Z",
+      "outputs": {
+        "branch": "setup/first-pr"
+      }
+    },
+    "infra_path": {
+      "status": "done",
+      "updatedAt": "2026-12-03T09:32:00.000Z"
+    },
+    "logins": {
+      "status": "done",
+      "updatedAt": "2026-12-03T09:40:12.000Z"
+    },
+    "infra": {
+      "status": "in_progress",
+      "updatedAt": "2026-12-03T09:51:30.000Z",
+      "note": "Neon and Vercel done. Waiting for the founder to create the PostHog project.",
+      "outputs": {
+        "neonProject": "tally",
+        "vercelProject": "tally",
+        "r2Bucket": "tally-uploads"
+      }
+    }
+  }
+}
