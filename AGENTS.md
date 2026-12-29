@@ -6,7 +6,8 @@ A startup web app built to be changed by agents. Next.js 16 (App Router), React 
 
 1. Read `knowledge/` (product, audience, brand, glossary) before product or copy work, and `DESIGN.md` before UI work.
 2. Read `features.json`. It maps each feature to its folders and routes.
-3. `pnpm check` (typecheck, lint, format:check, unit tests) must pass before you finish. The Stop hook enforces it.
+3. For small batches follow `.claude/skills/merge-gate/SKILL.md`. Open at most three `batch/v2/*` PRs against `integration/v2` for human review with targeted checks. Promote via fresh PRs into `dev` then `main`.
+4. Outside integration feature work, `pnpm check` (typecheck, lint, format:check, unit tests) must pass before you finish. The Stop hook enforces it.
 
 ## Skills
 
@@ -87,18 +88,18 @@ Events and their props live in `src/lib/analytics-events.ts` as strict Zod schem
 - main changes only through PRs. Protect main on GitHub: require a PR and the `check`, `e2e` and `deploy` checks. The `infra` skill's GitHub module sets this; the lefthook pre-push hook and the Claude Code bash guard also refuse pushes to main.
 - Never use `--no-verify`. Fix the failing hook instead.
 - Greptile reviews every PR in advisory mode. Answer every Greptile comment before merging: fix it, or reply in the thread with why not. See the `merge-gate` skill.
-- Merge only after `gh pr checks` shows `check`, `e2e` and `deploy` passing on the PR head.
+- Outside `integration/v2`, merge only after `gh pr checks` shows `check`, `e2e` and `deploy` passing on the PR head.
 
 ## Databases
 
 - Local commands (`pnpm dev`, `db:*`) refuse any database off this machine unless `DEV_DATABASE_HOST` names it. Use `pnpm db:local` for Docker Postgres.
 - `ALLOW_PRODUCTION_DB=1` bypasses the guard. Only the human sets it. Agents never do; the bash guard blocks it.
 - A script that opens a database gets its URL from `loadGuardedDatabaseUrl()` or checks it with `assertDatabaseAllowed()` in scripts/database-guard.ts. tests/database-guard.test.ts fails on one that does neither.
-- Each PR gets its own Neon branch `pr-<n>`, migrated by CI and deleted when the PR closes. Production is the Neon `main` branch, migrated only by the Deploy workflow.
+- Each preview PR gets its own Neon branch `pr-<n>`, migrated by CI and deleted when the PR closes. Production is the Neon `main` branch, migrated only by the Deploy workflow.
 
 ## Deploys and infrastructure
 
-- CI deploys a Vercel Preview for every PR. Production deploys only when the human runs the Deploy workflow on main. See the `verify-deployment` skill.
+- CI deploys a Vercel Preview for every PR except those into `integration/v2`. Production deploys only when the human runs the Deploy workflow on main. See the `verify-deployment` skill.
 - Agents never apply infrastructure changes. Run `terraform plan` and hand the plan to the human; the bash guard blocks `terraform apply`. See the `infra` skill.
 - Never print, copy or commit keys. Keys live in `.env.local` (gitignored), GitHub secrets and Vercel env. `scripts/audit-standards.sh` scans for committed secrets in CI.
 

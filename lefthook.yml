@@ -22,4 +22,5 @@ pre-push:
       use_stdin: true
       run: bash scripts/no-push-to-main.sh
     - name: check
-      run: pnpm check
+      use_stdin: true
+      run: bash scripts/check-push.sh
