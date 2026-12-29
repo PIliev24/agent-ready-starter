@@ -5,7 +5,13 @@ description: Gates and merges a PR on its GitHub checks (check, e2e, deploy) and
 
 # Merge gate
 
-GitHub Actions runs on every PR. Its three required checks are the merge gate. `pnpm ci:local` is the fallback when Actions cannot run.
+Full CI runs on PRs except those targeting `integration/v2`. Its three required checks are the merge gate. `pnpm ci:local` is the fallback when Actions cannot run.
+
+## Small-batch review
+
+Create `dev` from `main` if absent, then `integration/v2` from updated `dev`. Branch each `batch/v2/<topic>` from the fetched integration tip. Keep at most three review PRs open. Open each against `integration/v2`, include test results and get human approval before merging. Keep formatting, lint, typecheck and related tests at commit. Run targeted tests for changes outside their coverage. Only matching single feature pushes can omit the duplicate full check.
+
+For this exact base only, skip the CI gate and release steps below. No automatic app preview runs. Preserve existing review requirements. Never retarget a reviewed PR to promote it. Open a new `integration/v2` → `dev` PR at the milestone, then a separate `dev` → `main` PR after acceptance. Keep the starter’s squash-only policy. Use temporary promotion branches cut from each source tip to preserve shared branches. After promotion, reconcile shared branches before new work. Require all three checks on each promotion head. Production stays manual.
 
 ## Gate
 
@@ -59,7 +65,7 @@ Use this only when Actions cannot run, for example jobs that never start or fail
 
 ## Push
 
-The lefthook pre-push hook and the Claude Code bash guard refuse pushes to `main`, and pre-push runs `pnpm check`. Push branches. Never use `--no-verify`.
+The lefthook pre-push hook and the Claude Code bash guard refuse pushes to `main`, and pre-push normally runs `pnpm check`. Push branches. Never use `--no-verify`.
 
 ## Merge
 
@@ -67,4 +73,4 @@ The lefthook pre-push hook and the Claude Code bash guard refuse pushes to `main
 gh pr merge <n> --squash --delete-branch
 ```
 
-Closing the PR deletes its Neon branch (the `cleanup` job). A merge to main deploys nothing. Production needs the human's go: use the `verify-deployment` skill.
+Closing a preview PR deletes its Neon branch (the `cleanup` job). A merge to main deploys nothing. Production needs the human's go: use the `verify-deployment` skill.

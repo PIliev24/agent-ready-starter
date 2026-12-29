@@ -4,6 +4,7 @@ name: CI
 # PRs only. A merge to main reruns nothing: the PR head already passed.
 on:
   pull_request:
+    branches-ignore: [integration/v2]
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
