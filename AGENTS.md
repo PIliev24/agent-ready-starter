@@ -66,6 +66,7 @@ To add a service: a port in src/ports, an adapter plus a fallback in src/adapter
 
 ## Conventions
 
+- Keep rendering and simple JSX lists in components. Put related interaction state, derived view data and handlers in a feature hook under `hooks/use-*.ts`. Keep business calculations in pure functions and call them from the hook. Extract a row component when each item has its own controls or conditional layout. Simple local UI state can stay in the component.
 - No copy in src/. Put it in messages/<locale>.json and read it with useTranslations or getTranslations. Lint bans JSX string literals.
 - Errors carry an `ErrorKey` (the Errors namespace), not text. Schemas use `"key" satisfies ErrorKey`; the UI translates.
 - Build UI from src/components/ui and the tokens in src/app/globals.css (`bg-primary`, `text-title`, `min-h-tap`). Never raw colours or pixel sizes. DESIGN.md says what each token means.
